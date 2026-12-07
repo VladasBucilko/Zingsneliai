@@ -30,6 +30,7 @@ var _matched := 0
 var _pairs := 0
 var _busy := false
 var _owl: Owl
+var _coach: Coach
 var _title: Label
 var _layer: Control
 var _dots: HBoxContainer
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_layer.draw.connect(_draw_lines)
 	add_child(_layer)
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "letter_pairs")
 	if start != Vector2i.ZERO:
 		var s := start
 		start = Vector2i.ZERO
@@ -97,6 +99,9 @@ func _choose(s: int) -> void:
 # --- A level ----------------------------------------------------------------------------
 
 func _clear() -> void:
+	if _coach:
+		_coach.queue_free()
+		_coach = null
 	for b in _bubbles:
 		b.queue_free()
 	_bubbles.clear()
@@ -148,6 +153,9 @@ func _load(s: int, l: int) -> void:
 	else:
 		_columns(caps, smalls, rng)
 	_dots = GameUI.add_dots(self, _pairs)
+	if stage == 1 and Coach.wanted("letter_pairs", level):
+		await Coach.settle(self)
+		_coach = Coach.point(self, caps[0], "Sujunk didžiąją ir mažąją raidę", smalls[0])
 
 
 func _make(text: String, key: String, capital: bool, cursive: bool) -> LetterBubble:
@@ -273,6 +281,10 @@ func _try(a: LetterBubble, b: LetterBubble) -> void:
 	a.selected = false
 	b.selected = false
 	if a.key != "" and a.key == b.key and a.capital != b.capital:
+		if _coach:
+			_coach.done()
+			_coach = null
+			Coach.mark_done("letter_pairs")
 		a.done = true
 		b.done = true
 		_lines.append({"a": a, "b": b, "color": _pair_colors[a.key]})

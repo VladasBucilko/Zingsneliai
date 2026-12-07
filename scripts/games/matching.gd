@@ -19,6 +19,8 @@ var _matched := 0
 
 var _owl: Owl
 var _card_size := PictureCard.CARD_SIZE
+var _coach: Coach
+var _coach_step := 0       # first-level tutorial: 1 = tap a top card, 2 = tap its twin
 
 
 func _ready() -> void:
@@ -35,6 +37,7 @@ func _ready() -> void:
 	speak.pressed.connect(_repeat)
 	add_child(speak)
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "matching")
 	var forced := start_level
 	start_level = 0
 	GameUI.open_game(self, "matching", forced, _start, _start_endless, _owl)
@@ -88,6 +91,11 @@ func _start(id: int) -> void:
 		_top.append(_add_card(_top_row, words[i], i, show_word))
 	for w in shuffled:
 		_bottom.append(_add_card(_bottom_row, w, words.find(w), show_word))
+	_coach_step = 0
+	if Coach.wanted("matching", id):
+		_coach_step = 1
+		await Coach.settle(self)
+		_coach = Coach.point(self, _top[0], "Paliesk paveikslėlį")
 
 
 func _shuffle(a: Array, rng: RandomNumberGenerator) -> void:
@@ -108,6 +116,20 @@ func _add_card(row: HBoxContainer, word: String, color_idx: int, show_word: bool
 
 
 func _on_card(c: PictureCard) -> void:
+	_on_card_inner(c)
+	if _coach_step == 1 and _selected == _top[0]:
+		_coach.done()
+		_coach_step = 2
+		var twin: PictureCard = _bottom.filter(func(b): return b.word == _top[0].word)[0]
+		_coach = Coach.point(self, twin, "Dabar paliesk tokį patį")
+	elif _coach_step == 2 and _top[0].state == PictureCard.State.MATCHED:
+		_coach.done()
+		_coach = null
+		_coach_step = 0
+		Coach.mark_done("matching")
+
+
+func _on_card_inner(c: PictureCard) -> void:
 	if c.state == PictureCard.State.MATCHED:
 		Sound.say(c.word)
 		return

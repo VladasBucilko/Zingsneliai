@@ -30,6 +30,7 @@ var _busy := false
 
 
 var _owl: Owl
+var _coach: Coach
 
 
 func _ready() -> void:
@@ -37,6 +38,7 @@ func _ready() -> void:
 	GameUI.add_title(self, "Atspėk žodį")
 	GameUI.add_speaker(self, func(): Sound.say(_level.get("instruction", "atspėk žodį")))
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "letters")
 	var forced := start_level
 	start_level = 0
 	GameUI.open_game(self, "letters", forced, _start, _start_endless, _owl)
@@ -90,6 +92,10 @@ func _start(id: int) -> void:
 		add_child(t)
 		_tiles.append(t)
 	Sound.say(_level.get("instruction", "atspėk žodį"))
+	if Coach.wanted("letters", id):
+		await get_tree().create_timer(1.6).timeout
+		var tile: LetterTile = _tiles.filter(func(k): return k.letter == _slots[0].expected)[0]
+		_coach = Coach.point(self, tile, "Nutempk raidę į langelį", _slots[0])
 
 
 # --- Input ------------------------------------------------------------------
@@ -162,6 +168,10 @@ func _try(t: LetterTile, s: LetterSlot) -> void:
 	t.selected = false
 	_selected = null
 	if t.letter == s.expected:
+		if _coach:
+			_coach.done()
+			_coach = null
+			Coach.mark_done("letters")
 		t.locked = true
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		s.filled = true

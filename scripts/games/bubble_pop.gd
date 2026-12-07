@@ -24,6 +24,11 @@ var _rng := RandomNumberGenerator.new()
 var _endless := false
 var _total := 0
 var _counter: Label
+var _coach: Coach
+var _coach_wait := false    # level 1, first time: wait for a bubble to point at
+var _hold := false          # bubbles stopped while the hint shows
+const COACH_GAME := "bubble_pop"
+const COACH_TEXT := "Paliesk burbulą"
 
 @onready var _field: Node2D = $Field
 @onready var _progress: HBoxContainer = $Progress
@@ -38,6 +43,7 @@ func _ready() -> void:
 	home.pressed.connect(_go_home)
 	add_child(home)
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "bubble_pop")
 	var forced := start_level
 	start_level = 0
 	if forced > 0:
@@ -80,11 +86,13 @@ func _load_level(n: int) -> void:
 	_popped = 0
 	_wait = 0.4
 	_done = false
+	_coach_wait = Coach.wanted(COACH_GAME, level)
 	_build_progress()
 
 
 func _start_endless() -> void:
 	_load_level(1)
+	_coach_wait = false
 	_rng.randomize()
 	_endless = true
 	_total = 0
@@ -102,6 +110,9 @@ func _refill() -> void:
 
 
 func _process(delta: float) -> void:
+	_coach_check()
+	if _hold:
+		return
 	if _endless and _queue.size() < 2:
 		_queue.append_array(BubbleLevelGenerator.generate(level, _rng.randi(), Settings.difficulty).bubbles)
 	if _done or _queue.is_empty():
@@ -132,10 +143,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _try_pop(p: Vector2) -> void:
+	if _coach and not _coach.allows(p):
+		return
 	# Topmost (last added) bubble wins.
 	for i in range(_active.size() - 1, -1, -1):
 		var b := _active[i]
 		if b.hit(p):
+			_coach_release()
 			b.pop()
 			return
 
@@ -206,3 +220,37 @@ func _update_progress() -> void:
 	if i >= 0 and i < _progress.get_child_count():
 		var d: ColorRect = _progress.get_child(i)
 		d.color = Palette.PEACH
+
+
+# --- First-level tutorial: stop the bubbles and show which one to touch ---
+
+func _coach_check() -> void:
+	if not _coach_wait or _coach != null:
+		return
+	for b in _active:
+		if not b.is_popping() and b.position.y < 680.0 and b.position.y > 300.0 and _coach_ok(b):
+			for o in _active:
+				o.set_process(false)
+			_hold = true
+			_coach = Coach.point(self, b, COACH_TEXT, null, _coach_extra())
+			return
+
+
+func _coach_release() -> void:
+	if _coach == null:
+		return
+	_coach.done()
+	_coach = null
+	_hold = false
+	_coach_wait = false
+	for o in _active:
+		o.set_process(true)
+	Coach.mark_done(COACH_GAME)
+
+
+func _coach_ok(_b: Bubble) -> bool:
+	return true
+
+
+func _coach_extra() -> Array:
+	return []

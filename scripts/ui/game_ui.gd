@@ -14,6 +14,15 @@ static func add_home(screen: Control, target := GAMES) -> RoundButton:
 	return b
 
 
+## The "i" button next to home: opens the "Kaip žaisti?" card for this game.
+static func add_info(screen: Control, game: String) -> RoundButton:
+	var b := RoundButton.new(RoundButton.Kind.INFO)
+	b.position = Vector2(64 + RoundButton.SIZE + 24, 56)
+	b.pressed.connect(func(): HowTo.open(screen, game))
+	screen.add_child(b)
+	return b
+
+
 static func add_speaker(screen: Control, on_press: Callable) -> RoundButton:
 	var b := RoundButton.new(RoundButton.Kind.SPEAKER)
 	b.set_anchors_preset(Control.PRESET_TOP_RIGHT)

@@ -40,6 +40,11 @@ var _square: ColorSquare
 var _hearts: Hearts
 var _dots: HBoxContainer
 var _counter: Label
+var _coach: Coach
+var _coach_wait := false
+var _hold := false
+const COACH_GAME := "bubble_colors"
+const COACH_TEXT := "Paliesk tokios spalvos burbulą"
 
 @onready var _field: Node2D = $Field
 
@@ -61,6 +66,7 @@ func _ready() -> void:
 	back.pressed.connect(_go_map)
 	add_child(back)
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "bubble_colors")
 	_square = ColorSquare.new()
 	_square.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_square.offset_left = -ColorSquare.SIDE / 2.0
@@ -91,6 +97,7 @@ func _start(n: int) -> void:
 	_wait = 0.3
 	_missing_t = 0.0
 	_done = false
+	_coach_wait = Coach.wanted(COACH_GAME, level)
 	if _dots:
 		_dots.queue_free()
 		_dots = null
@@ -118,6 +125,9 @@ func _start(n: int) -> void:
 
 func _process(delta: float) -> void:
 	if _done:
+		return
+	_coach_check()
+	if _hold:
 		return
 	_wait -= delta
 	if _wait <= 0.0 and _active.size() < int(_p.max_on_screen):
@@ -209,12 +219,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _try_pop(p: Vector2) -> void:
-	if _done:
+	if _done or (_coach and not _coach.allows(p)):
 		return
 	for i in range(_active.size() - 1, -1, -1):
 		var b := _active[i]
 		if b.hit(p):
 			if b.color_id == _target:
+				_coach_release()
 				b.pop()
 			else:
 				b.nudge()
@@ -290,6 +301,41 @@ func _out_of_lives() -> void:
 
 func _go_map() -> void:
 	get_tree().change_scene_to_file(MAP)
+
+
+
+# --- First-level tutorial: stop the bubbles and show which one to touch ---
+
+func _coach_check() -> void:
+	if not _coach_wait or _coach != null:
+		return
+	for b in _active:
+		if not b.is_popping() and b.position.y < 680.0 and b.position.y > 300.0 and _coach_ok(b):
+			for o in _active:
+				o.set_process(false)
+			_hold = true
+			_coach = Coach.point(self, b, COACH_TEXT, null, _coach_extra())
+			return
+
+
+func _coach_release() -> void:
+	if _coach == null:
+		return
+	_coach.done()
+	_coach = null
+	_hold = false
+	_coach_wait = false
+	for o in _active:
+		o.set_process(true)
+	Coach.mark_done(COACH_GAME)
+
+
+func _coach_ok(b: Bubble) -> bool:
+	return b.color_id == _target
+
+
+func _coach_extra() -> Array:
+	return [_square]
 
 
 ## The colour to pop: a big soft rounded square that gently pulses when it changes.
