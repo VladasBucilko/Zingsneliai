@@ -2,7 +2,7 @@ class_name RoundButton
 extends Button
 ## 112px round control with a drawn icon (matches Figma "IconButton").
 
-enum Kind { HOME, SPEAKER, LOCK, REPLAY, NEXT, QUIT, CLEAR, PLAY }
+enum Kind { HOME, SPEAKER, LOCK, REPLAY, NEXT, QUIT, CLEAR, PLAY, INFO }
 
 @export var kind: Kind = Kind.HOME
 
@@ -55,6 +55,11 @@ func _draw() -> void:
 			# Soft "take everything off the board": a sweeping arc with an arrow back
 			draw_line(o + Vector2(7, 7) * s, o + Vector2(17, 17) * s, col, w, true)
 			draw_line(o + Vector2(17, 7) * s, o + Vector2(7, 17) * s, col, w, true)
+		Kind.INFO:
+			draw_circle(o + Vector2(12, 6) * s, 1.6 * s, col)
+			draw_line(o + Vector2(12, 10.5) * s, o + Vector2(12, 19) * s, col, w * 1.15, true)
+			draw_line(o + Vector2(10, 10.5) * s, o + Vector2(12, 10.5) * s, col, w, true)
+			draw_line(o + Vector2(9.5, 19) * s, o + Vector2(14.5, 19) * s, col, w, true)
 		Kind.PLAY:
 			var tri := _xf(PackedVector2Array([Vector2(8, 5), Vector2(19, 12), Vector2(8, 19)]), o, s)
 			draw_colored_polygon(tri, col)

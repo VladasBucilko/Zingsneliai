@@ -16,12 +16,14 @@ var _tex: Texture2D
 
 
 var _owl: Owl
+var _coach: Coach
 
 
 func _ready() -> void:
 	GameUI.add_home(self)
 	GameUI.add_speaker(self, func(): Sound.say(_level.get("word", "")))
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "puzzle")
 	var forced := start_level
 	start_level = 0
 	GameUI.open_game(self, "puzzle", forced, _start, _start_endless, _owl)
@@ -59,6 +61,11 @@ func _start(id: int) -> void:
 			_pieces.append(p)
 			idx += 1
 	Sound.say("sudėk dėlionę")
+	if Coach.wanted("puzzle", id):
+		await get_tree().create_timer(1.2).timeout
+		var p0 := _pieces[0]
+		var spot := Rect2(_board.global_position + p0.target, p0.size)
+		_coach = Coach.point(self, p0, "Nutempk dalį į vietą", spot)
 
 
 ## Waiting spots: half the pieces left of the board, half right, each side in a
@@ -90,6 +97,10 @@ func _waiting_spots(n: int, piece: Vector2) -> Array[Vector2]:
 
 
 func _on_placed(_p: PuzzlePiece) -> void:
+	if _coach:
+		_coach.done()
+		_coach = null
+		Coach.mark_done("puzzle")
 	_placed += 1
 	if _placed < _pieces.size():
 		_owl.happy()

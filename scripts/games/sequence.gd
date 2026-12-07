@@ -24,12 +24,14 @@ var _buttons: Array[LetterTile] = []
 var _dots: HBoxContainer
 var _hint: Tween
 var _owl: Owl
+var _coach: Coach
 
 
 func _ready() -> void:
 	GameUI.add_home(self)
 	GameUI.add_title(self, "Spausk raides iš eilės")
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "sequence")
 	_load_level(start_level if start_level > 0 else _saved_level())
 
 
@@ -85,6 +87,10 @@ func _show_row() -> void:
 		add_child(b)
 		_buttons.append(b)
 	_mark_current()
+	if _row_i == 0 and Coach.wanted("sequence", level) and _coach == null:
+		var want: String = _cells[0].letter
+		var btn: LetterTile = _buttons.filter(func(k): return k.letter == want)[0]
+		_coach = Coach.point(self, btn, "Spausk tą pačią raidę", null, [_cells[0]])
 
 
 func _mark_current() -> void:
@@ -106,6 +112,10 @@ func _on_button_input(event: InputEvent, b: LetterTile) -> void:
 
 
 func _right(b: LetterTile) -> void:
+	if _coach:
+		_coach.done()
+		_coach = null
+		Coach.mark_done("sequence")
 	_stop_hint()
 	_misses = 0
 	Sound.sfx("pop", 1.0 + 0.04 * (_pos % 5))

@@ -31,9 +31,10 @@ unless the row says otherwise.
 | 2026-11-26 | Owl pose sheet: 8 poses on green, 2K (from the chosen owl) | GPT Image 2.5 | 1 | 518 | 9,061 + ? |
 | 2026-11-27 | Atspėk pictures: batas, raktas, puodas (1:1 square – costs 337 each!) | GPT Image 2.5 | 3 | 1,012 | 10,073 + ? |
 | 2026-11-28 | Spalvos map: forest meadow background + Olis's home (treehouse on green), 16:9 | GPT Image 2.5 | 2 | 381 | 10,454 + ? |
+| 2026-12-07 | Tutorial hand (pointing finger, on green), 16:9 | GPT Image 2.5 | 1 | 190 | 10,644 + ? |
 
 **Totals so far:**
-- Pictures: 47 → 9,716 credits (≈ 93%), incl. 3 owl concepts, the 8-pose sheet and the Spalvos map.
+- Pictures: 48 → 9,906 credits (≈ 93%), incl. 3 owl concepts, the 8-pose sheet, the Spalvos map and the tutorial hand.
 - Text-to-speech: 40 takes → 738 credits.
 - Voice Changer: not logged by the flow. Check https://elevenlabs.io/app/usage.
 

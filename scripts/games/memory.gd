@@ -37,6 +37,7 @@ var _squares: Array[MemorySquare] = []
 var _title: Label
 var _dots: HBoxContainer
 var _owl: Owl
+var _coach: Coach
 var _picker: Control
 var _rng := RandomNumberGenerator.new()
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 	GameUI.add_home(self)
 	_title = GameUI.add_title(self, "")
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "memory")
 	var origin := Vector2((size.x - AREA) / 2.0, 190.0)
 	var free := AREA - SIDE
 	for i in SPOTS.size():
@@ -158,6 +160,8 @@ func _show() -> void:
 	_title.text = "Dabar tu!" if mode == Mode.LEVELS else "Dabar tu! (%d)" % _round
 	_owl.listen(false)
 	_showing = false
+	if mode == Mode.LEVELS and _round == 1 and Coach.wanted("memory", level) and _coach == null:
+		_coach = Coach.point(self, _squares[_seq[0]], "Paspausk tą, kuris užsidegė")
 
 
 func _light(sq: MemorySquare, secs := LIT) -> void:
@@ -175,6 +179,10 @@ func _on_press(sq: MemorySquare) -> void:
 	if _showing:
 		return
 	if sq.index == _seq[_pos]:
+		if _coach:
+			_coach.done()
+			_coach = null
+			Coach.mark_done("memory")
 		_light(sq, 0.3)
 		_pos += 1
 		if _pos < _round:

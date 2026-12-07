@@ -22,12 +22,15 @@ var _busy := false
 
 
 var _owl: Owl
+var _coach: Coach
+var _coach_wait := false
 
 
 func _ready() -> void:
 	GameUI.add_home(self)
 	GameUI.add_speaker(self, _repeat)
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "sorting")
 	var forced := start_level
 	start_level = 0
 	GameUI.open_game(self, "sorting", forced, _start, _start_endless, _owl)
@@ -64,6 +67,7 @@ func _start(id: int) -> void:
 	_queue.shuffle()
 	_total = _queue.size()
 	_done = 0
+	_coach_wait = Coach.wanted("sorting", id)
 	_intro()
 
 
@@ -89,6 +93,10 @@ func _next_card() -> void:
 	create_tween().tween_property(_card, "modulate:a", 1.0, 0.3)
 	_selected = false
 	Sound.say(word)
+	if _coach_wait and _coach == null:
+		await get_tree().create_timer(0.9).timeout
+		var right: Basket = _baskets.filter(func(b): return b.accepts(word))[0]
+		_coach = Coach.point(self, _card, "Nunešk į tinkamą krepšelį", right)
 
 
 func _on_card_input(event: InputEvent) -> void:
@@ -142,6 +150,11 @@ func _drop(p: Vector2) -> void:
 
 func _try(b: Basket) -> void:
 	if b.accepts(_card.word):
+		if _coach:
+			_coach.done()
+			_coach = null
+			_coach_wait = false
+			Coach.mark_done("sorting")
 		_busy = true
 		var card := _card
 		_card = null

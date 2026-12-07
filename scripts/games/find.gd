@@ -18,12 +18,15 @@ var _dots: HBoxContainer
 
 
 var _owl: Owl
+var _coach: Coach
+var _coach_wait := false
 
 
 func _ready() -> void:
 	GameUI.add_home(self)
 	GameUI.add_speaker(self, _ask)
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "find")
 	var forced := start_level
 	start_level = 0
 	GameUI.open_game(self, "find", forced, _start, _start_endless, _owl)
@@ -38,6 +41,7 @@ func _start(id: int) -> void:
 	_level = EndlessLevels.find() if id < 0 else GameUI.load_level(LEVELS, id)
 	_rounds = _level.get("rounds", [])
 	_round = 0
+	_coach_wait = Coach.wanted("find", id)
 	if _dots:
 		_dots.queue_free()
 	_dots = GameUI.add_dots(self, _rounds.size())
@@ -70,6 +74,10 @@ func _show_round() -> void:
 		_cards.append(c)
 		i += 1
 	_ask()
+	if _coach_wait and _round == 0:
+		await Coach.settle(self)
+		var target: PictureCard = _cards.filter(func(k): return k.word == r.target)[0]
+		_coach = Coach.point(self, target, "Paliesk, ką išgirdai", null, [], false)
 
 
 func _ask() -> void:
@@ -82,6 +90,11 @@ func _on_pick(c: PictureCard) -> void:
 		return
 	var r: Dictionary = _rounds[_round]
 	if c.word == r.target:
+		if _coach:
+			_coach.done()
+			_coach = null
+			_coach_wait = false
+			Coach.mark_done("find")
 		_busy = true
 		c.state = PictureCard.State.MATCHED
 		c.celebrate()

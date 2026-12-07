@@ -32,6 +32,8 @@ var _sink_bus := -1
 
 
 var _owl: Owl
+var _coach: Coach
+var _coach_wait := false
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 	$Next.pressed.connect(_skip)
 	_setup_mic()
 	_owl = Owl.add_to_corner(self)
+	GameUI.add_info(self, "repeat")
 	var forced := start_level
 	start_level = 0
 	GameUI.open_game(self, "repeat", forced, _start, _start_endless, _owl)
@@ -55,6 +58,7 @@ func _start(id: int) -> void:
 	_level = EndlessLevels.repeat() if id < 0 else GameUI.load_level(LEVELS, id)
 	_items = _level.get("items", [])
 	_i = 0
+	_coach_wait = Coach.wanted("repeat", id)
 	if _dots:
 		_dots.queue_free()
 	_dots = GameUI.add_dots(self, _items.size())
@@ -100,6 +104,9 @@ func _say_and_listen() -> void:
 	_listening = true
 	_mic.listening = true
 	_owl.listen()
+	if _coach_wait and _coach == null:
+		# Silent hint: a spoken caption would be heard by the microphone.
+		_coach = Coach.point(self, _mic, "Pasakyk garsiai arba paliesk", null, [], false)
 
 
 func _process(delta: float) -> void:
@@ -127,6 +134,11 @@ func _success() -> void:
 	_mic.listening = false
 	_mic.level = 0.0
 	_owl.happy()
+	if _coach:
+		_coach.done()
+		_coach = null
+		_coach_wait = false
+		Coach.mark_done("repeat")
 	if _card:
 		_card.state = PictureCard.State.MATCHED
 		_card.celebrate()
