@@ -194,10 +194,11 @@ func _scatter(all: Array[LetterBubble], rng: RandomNumberGenerator) -> void:
 	_shuffle(all, rng)
 	var placed: Array[Vector2] = []
 	var min_d := DIAMETER * 1.3
+	var dx := (get_viewport_rect().size.x - 1920.0) / 2.0   # wide screens: keep it centred
 	for b in all:
 		var p := Vector2.ZERO
 		for attempt in 400:
-			p = Vector2(rng.randf_range(AREA.position.x, AREA.end.x - DIAMETER),
+			p = Vector2(rng.randf_range(AREA.position.x, AREA.end.x - DIAMETER) + dx,
 				rng.randf_range(AREA.position.y, AREA.end.y - DIAMETER))
 			var ok := true
 			for q in placed:

@@ -60,7 +60,7 @@ func _start(id: int) -> void:
 	_level = EndlessLevels.letters() if id < 0 else GameUI.load_level(LEVELS, id)
 	_clues = _level.get("clues", [])
 	var n := _clues.size()
-	var x0 := (1920.0 - (n * COL_W + (n - 1) * COL_GAP)) / 2.0
+	var x0 := (get_viewport_rect().size.x - (n * COL_W + (n - 1) * COL_GAP)) / 2.0
 	for i in n:
 		var clue: Dictionary = _clues[i]
 		var x := x0 + i * (COL_W + COL_GAP)
@@ -83,7 +83,7 @@ func _start(id: int) -> void:
 	letters.append_array(_level.get("extra_letters", []))
 	letters.shuffle()
 	var gap := 26.0
-	var tx0 := (1920.0 - (letters.size() * TILE.x + (letters.size() - 1) * gap)) / 2.0
+	var tx0 := (get_viewport_rect().size.x - (letters.size() * TILE.x + (letters.size() - 1) * gap)) / 2.0
 	for i in letters.size():
 		var t := LetterTile.new().setup(letters[i], Palette.ACCENTS[(i + 2) % Palette.ACCENTS.size()], TILE)
 		t.home = Vector2(tx0 + i * (TILE.x + gap), 700)
@@ -217,7 +217,7 @@ func _reveal() -> void:
 	card.name = "Reveal"
 	card.custom_minimum_size = Vector2(300, 360)
 	card.size = Vector2(300, 360)
-	card.position = Vector2((1920 - 300) / 2.0, 640)
+	card.position = Vector2((get_viewport_rect().size.x - 300) / 2.0, 640)
 	card.modulate.a = 0.0
 	card.state = PictureCard.State.MATCHED
 	add_child(card)

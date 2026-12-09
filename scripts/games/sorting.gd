@@ -4,7 +4,7 @@ extends Control
 ## Wrong basket = the card slides gently back. No buzzer, no timer.
 
 const LEVELS := "res://data/levels/sorting.json"
-const CARD_HOME := Vector2(960 - 150, 170)
+const CARD_TOP := 170.0
 
 static var start_level := 0   # > 0: open this level directly (tests); 0 = saved level / mode choice
 
@@ -86,7 +86,7 @@ func _next_card() -> void:
 		return
 	var word: String = _queue.pop_front()
 	_card = PictureCard.new().setup(word, Palette.BUTTER)
-	_card.position = CARD_HOME
+	_card.position = _card_home()
 	_card.gui_input.connect(_on_card_input)
 	_card.modulate.a = 0.0
 	add_child(_card)
@@ -124,7 +124,7 @@ func _on_card_input(event: InputEvent) -> void:
 
 
 func _tap_card() -> void:
-	_card.position = CARD_HOME
+	_card.position = _card_home()
 	_selected = not _selected
 	_card.state = PictureCard.State.SELECTED if _selected else PictureCard.State.DEFAULT
 	Sound.say(_card.word)
@@ -183,7 +183,7 @@ func _try(b: Basket) -> void:
 
 func _slide_home() -> void:
 	if _card:
-		create_tween().tween_property(_card, "position", CARD_HOME, 0.3).set_trans(Tween.TRANS_SINE)
+		create_tween().tween_property(_card, "position", _card_home(), 0.3).set_trans(Tween.TRANS_SINE)
 
 
 func _highlight_under(p: Vector2) -> void:
@@ -196,3 +196,8 @@ func _repeat() -> void:
 		Sound.say(_card.word)
 	else:
 		Sound.say(_level.get("instruction", "sudėk į krepšelius"))
+
+
+## Centred over the baskets on any screen width (phones are wider than 16:9).
+func _card_home() -> Vector2:
+	return Vector2((get_viewport_rect().size.x - PictureCard.CARD_SIZE.x) / 2.0, CARD_TOP)
