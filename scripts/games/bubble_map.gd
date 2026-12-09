@@ -34,6 +34,7 @@ var _home_open := false
 var _glow := 0.0
 var _home_tex: Texture2D
 var _olis: Owl
+var _sx := 1.0                 # screen width / 1920: the map is laid out for 16:9
 var _olis_holder: Control      # scaled with distance (Olis animates his own scale)
 var _card: Control
 
@@ -47,7 +48,7 @@ func _ready() -> void:
 	var bg := TextureRect.new()
 	bg.texture = load(BG)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.stretch_mode = TextureRect.STRETCH_SCALE   # wide phones: stretched sideways with the path
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.show_behind_parent = true
@@ -59,6 +60,7 @@ func _ready() -> void:
 	title.add_theme_constant_override("outline_size", 14)
 	_reached = BubbleColors.reached()
 	_home_open = _reached >= ColorBubbleLevels.HOME_LEVEL
+	_sx = get_viewport_rect().size.x / 1920.0
 	_build_path()
 	var layer := _PathLayer.new()
 	layer.curve = _curve
@@ -98,7 +100,7 @@ func _walk(from: int) -> void:
 	_olis.set_pose("cheer")
 	await get_tree().create_timer(0.5).timeout
 	var a := _stops[from - 1]
-	var b: Vector2 = _stops[from] if from < STOPS else HOME_POS + Vector2(0, HOME_SIZE.y * 0.45)
+	var b: Vector2 = _stops[from] if from < STOPS else _home_pos() + Vector2(0, HOME_SIZE.y * 0.45)
 	var secs := 0.3 if Settings.reduce_motion else 1.4
 	var t := create_tween()
 	t.tween_method(func(k: float):
@@ -122,7 +124,7 @@ func _process(delta: float) -> void:
 
 ## A smooth Catmull-Rom line through the waypoints, then stops evenly along it.
 func _build_path() -> void:
-	var wp: Array = WAYPOINTS
+	var wp: Array = WAYPOINTS.map(func(p): return _mx(p))
 	_curve.clear()
 	for i in wp.size() - 1:
 		var p0: Vector2 = wp[maxi(i - 1, 0)]
@@ -162,7 +164,7 @@ func _owl_spot() -> Vector2:
 
 func _spot_for(n: int) -> Vector2:
 	if n >= ColorBubbleLevels.HOME_LEVEL:
-		return HOME_POS + Vector2(-HOME_SIZE.x * 0.55, HOME_SIZE.y * 0.5)
+		return _home_pos() + Vector2(-HOME_SIZE.x * 0.55, HOME_SIZE.y * 0.5)
 	var s := _stops[n - 1]
 	return s + Vector2(-72, -STOP_R + 12) * persp(s.y)
 
@@ -253,22 +255,22 @@ class _ColorDots extends Control:
 
 
 func _home_rect() -> Rect2:
-	return Rect2(HOME_POS - HOME_SIZE / 2.0, HOME_SIZE)
+	return Rect2(_home_pos() - HOME_SIZE / 2.0, HOME_SIZE)
 
 
 func _draw() -> void:
 	# Start flag beside the path where it comes in from the edge
 	# (the path itself is drawn once by _PathLayer)
-	var st := Vector2(232, 968)
+	var st := _mx(Vector2(232, 968))
 	draw_line(st, st + Vector2(0, -90), Palette.TEXT, 5.0, true)
 	draw_colored_polygon(PackedVector2Array([st + Vector2(0, -90), st + Vector2(56, -74),
 		st + Vector2(0, -58)]), Color("#EC97AC"))
 	# Olis's home
 	var hr := _home_rect()
-	_ground_shadow(Vector2(HOME_POS.x + 6, hr.end.y - HOME_SIZE.y * 0.02), HOME_SIZE.x * 0.6)
+	_ground_shadow(Vector2(_home_pos().x + 6, hr.end.y - HOME_SIZE.y * 0.02), HOME_SIZE.x * 0.6)
 	draw_texture_rect(_home_tex, hr, false)
 	if not _home_open:
-		_padlock(HOME_POS + Vector2(0, HOME_SIZE.y * 0.22))
+		_padlock(_home_pos() + Vector2(0, HOME_SIZE.y * 0.22))
 	# Stops, smaller further away
 	var font := get_theme_default_font()
 	for i in _stops.size():
@@ -376,3 +378,13 @@ class _PathLayer extends Control:
 			var k: float = persp.call(pts[i].y)
 			var off := Vector2(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.6)) * rims[i] * 0.8
 			draw_circle(pts[i] + off, rng.randf_range(2.0, 4.5) * k, Color("#CDBB92"))
+
+
+## A point of the 1920×1080 layout on this screen (wider screens stretch it sideways,
+## exactly like the background picture).
+func _mx(p: Vector2) -> Vector2:
+	return Vector2(p.x * _sx, p.y)
+
+
+func _home_pos() -> Vector2:
+	return _mx(HOME_POS)
